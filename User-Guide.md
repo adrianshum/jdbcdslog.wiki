@@ -35,13 +35,18 @@ Log will look like
     2014-09-28 00:00:03,200 [INFO ] o.j.StatementLogger: END:   java.sql.PreparedStatement.executeQuery: select * from foo where bar='bar1';
     Elapsed Time: 3.14159 s.
 
-As you can link up before and after log message, you can turn off the statement in after message.
+As you can link up before and after log message, you can turn off the statement in after message by
+
+    jdbcdslog.logBeforeStatement=true
+    jdbcdslog.logDetailAfterStatement=false
+
+Log will look like
     
     2014-09-28 00:00:00,000 [INFO ] Thread1 - o.j.StatementLogger: START: java.sql.PreparedStatement.executeQuery: select * from foo where bar='bar1';
     2014-09-28 00:00:03,200 [INFO ] Thread1 - o.j.StatementLogger: END: 
     Elapsed Time: 3.14159 s.
 
-h2. Parameter display style
+## Parameter display style
 
 With
 
@@ -61,3 +66,48 @@ Logs looks like the jdbcdslog-exp inline style
 
     2014-09-28 00:00:00,000 [INFO ] o.j.StatementLogger: END: java.sql.PreparedStatement.execute: select * from foo where bar=? parameters: {1=bar1}
     Elapsed Time: 3.14159 s.
+
+
+## Improved Stack Trace 
+
+Warning: Adding stack trace information will slow down the logging.
+
+We can include stack trace information by turning on 
+
+    jdbcdslog.printStackTrace=true
+    
+JDBC DS Log Exp2 will try to find out first call stack out of JDBC DS Log Exp2 and log it
+
+    2014-09-28 00:00:00,000 [INFO ] o.j.StatementLogger: END: java.sql.PreparedStatement.execute: select * from foo where bar=? parameters: {1=bar1}
+    at com.foo.FooServiceImpl.foo(FooServiceImpl.java:928)
+    Elapsed Time: 3.14159 s.
+
+In a lot of case, DB access is done through an underlying library (e.g. Hibernate, Spring JDBC Template etc).  The default behavior of choosing stack frame for display is not giving much information.  In such case you can define the pattern the class name should match by:
+
+    jdbcdslog.printStackTracePattern=^com\.foo\..*
+
+First stack frame with class name matching the regex will be displayed.
+
+You may even print the whole stack trace (excluding JdbcDsLog-related stacks) by 
+
+    jdbcdslog.printFullStackTrace=true
+
+
+## Improved ResultSet Logging
+
+Normal logging for each record in ResultSet (when calling `next()`) is now changed to DEBUG level, because of its large volume and comparatively low in value during tuning.  Row number is also displayed.
+
+Last call of `ResultSet#next()` after the last row will trigger a summary log message which contains total fetch time and total number of records.  Such information is useful to give you hints of fetch size being too small when dealing with large number of result.
+
+## Better handling in Batch Operations
+
+Batch operations logging are now improved.
+
+    jdbcdslog.logAddBatchDetail=false
+
+will turn off detailed statement in `addBatch()`.  (By default it will log detail statement in `addBatch()`)
+
+    jdbcdslog.logExecuteBatchDetail=true
+    
+will shows all statements/parameters in batch when doing execute  (By default `executeBatch()` will not show detailed statements).  This give you the actual time in DB access (because `addBatch()` is not triggering any DB access) for tuning.
+

@@ -62,7 +62,7 @@ With
 
     jdbcdslog.inlineQueryParams=false
 
-Logs looks like the jdbcdslog-exp inline style
+Logs looks like the jdbcdslog style, with parameters displayed separately
 
     2014-09-28 00:00:00,000 [INFO ] o.j.StatementLogger: END: java.sql.PreparedStatement.execute: select * from foo where bar=? parameters: {1=bar1}
     Elapsed Time: 3.14159 s.
@@ -111,3 +111,9 @@ will turn off detailed statement in `addBatch()`.  (By default it will log detai
     
 will shows all statements/parameters in batch when doing execute  (By default `executeBatch()` will not show detailed statements).  This give you the actual time in DB access (because `addBatch()` is not triggering any DB access) for tuning.
 
+## Connection ID Logging
+Each connection is now having a unique identifier.  All subsequent log originated from the connection will have the MDC entry (with key `jdbcdslog.connectionId`) populated with the connection ID.  It is useful if your application is working against more than 1 DB (so that correlating using thread ID is not enough).  
+
+With log pattern like `%d [%-5p] [Connection ID: %X{jdbcdslog.connectionId}] %t - %c{20}: %m%n` (Logback) will give you message looks like
+
+    2015-01-27 10:17:47,959 [INFO ] [Connection ID: 1] main - o.j.StatementLogger: java.sql.PreparedStatement.execute: select * from foo where f1 = ? and f2 = ? parameters: {1=6, 2=4}
